@@ -10,7 +10,7 @@ playWearable = "19.0.0"
 coroutines = "1.10.2"
 serialization = "1.9.0"
 apksig = "9.1.1"
-validatorPush = "1.0.0-alpha10"
+validatorPush = "1.0.0-alpha09"
 validatorPushJvm = "1.0.0-alpha09"
 
 [libraries]
