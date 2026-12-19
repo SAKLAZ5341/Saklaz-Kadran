@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   derle:
     runs-on: ubuntu-latest
@@ -48,6 +51,27 @@ jobs:
           cp wear/build/outputs/apk/release/*.apk cikti/Saklaz-Kadran-Saat.apk
           cp mobile/build/outputs/apk/release/*.apk cikti/Saklaz-Kadran-Telefon.apk
           ls -la cikti
+
+      - name: APK'ları Releases sayfasına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ETIKET="v1.0.${GITHUB_RUN_NUMBER}"
+          if [ "$GECICI" = "1" ]; then
+            BASLIK="Saklaz Kadran 1.0.${GITHUB_RUN_NUMBER} (geçici imzalı deneme)"
+            NOT="Geçici anahtarla imzalı deneme sürümü. Kalıcı anahtarlı sürüme geçerken uygulamaları bir kez silip yeniden kurman gerekir."
+          else
+            BASLIK="Saklaz Kadran 1.0.${GITHUB_RUN_NUMBER}"
+            NOT="Kalıcı anahtarla imzalı sürüm."
+          fi
+          NOT="$NOT
+
+          - Saklaz-Kadran-Telefon.apk: telefona kur.
+          - Saklaz-Kadran-Saat.apk: saate bir kez bilgisayardan (ADB) kur.
+
+          Kurulum adımları: KURULUM.md"
+          gh release create "$ETIKET" cikti/Saklaz-Kadran-Telefon.apk cikti/Saklaz-Kadran-Saat.apk \
+            --target "$GITHUB_SHA" --title "$BASLIK" --notes "$NOT" --latest
 
       - uses: actions/upload-artifact@v4
         with:
