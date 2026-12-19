@@ -23,7 +23,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: İmza anahtarlarını hazırla
+        env:
+          IMZA_UYGULAMA_P12: ${{ secrets.IMZA_UYGULAMA_P12 }}
+          IMZA_KADRAN_YUZU_P12: ${{ secrets.IMZA_KADRAN_YUZU_P12 }}
+          IMZA_PROPERTIES: ${{ secrets.IMZA_PROPERTIES }}
         run: |
+          # Kalıcı anahtarlar depoda değil, GitHub Actions gizli değişkenlerinde (secrets) durur
+          if [ ! -f imza/imza.properties ] && [ -n "$IMZA_PROPERTIES" ]; then
+            mkdir -p imza
+            echo "$IMZA_UYGULAMA_P12" | base64 -d > imza/uygulama.p12
+            echo "$IMZA_KADRAN_YUZU_P12" | base64 -d > imza/kadran-yuzu.p12
+            echo "$IMZA_PROPERTIES" | base64 -d > imza/imza.properties
+          fi
           if [ ! -f imza/imza.properties ]; then
             echo "::warning::Gerçek imza anahtarları depoda yok; bu derleme GEÇİCİ anahtarla imzalanıyor ve teslim edilmemeli."
             mkdir -p imza
