@@ -14,7 +14,7 @@ fun main(args: Array<String>) {
         Presets.minimal("foto").copy(name = "Fotoğraflı", background = Background(type = BackgroundType.PHOTO, imageId = Presets.ASEDEN_MARK))
     for ((i, d) in tasarimlar.withIndex()) {
         val apk = File(out, "kadran-$i.apk")
-        kadranUret(d, assets, imza, apk, 1000L + i)
+        kadranUret(d, assets, imza, apk, 1000 + i)
         val (hatalar, token) = dogrula(apk)
         println((if (hatalar.isEmpty() && token.isNotBlank()) "TAMAM " else "HATA  ") + d.name + " (${apk.length()} bayt)")
         hatalar.forEach { println("    $it") }

@@ -12,7 +12,7 @@ import java.io.File
 import java.util.Properties
 
 /** Tasarımı imzalı kadran APK'sına çevirir (bilgisayar tarafı). */
-fun kadranUret(d: Design, assets: File, imza: File, hedef: File, versionCode: Long) {
+fun kadranUret(d: Design, assets: File, imza: File, hedef: File, versionCode: Int) {
     val images = d.usedImageIds().associateWith { id -> "png" to File(assets, "builtin/$id.png").readBytes() }
     val fonts = d.usedFonts().associateWith { id -> File(assets, "fonts/" + FontCatalog.bundled.first { it.id == id }.file).readBytes() }
     val preview = AwtCanvas.renderPng(450, { PreviewRenderer.render(it, d) }, File(assets, "fonts")) { id ->
