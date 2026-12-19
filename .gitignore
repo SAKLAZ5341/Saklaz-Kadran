@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+/cikti/
+
+# İmza anahtarları depoya girmez (depo herkese açık olabilir)
+/imza/*
+!/imza/BENI-OKU.md

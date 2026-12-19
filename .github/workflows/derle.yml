@@ -1,0 +1,65 @@
+name: Derle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: İmza anahtarlarını hazırla
+        run: |
+          if [ ! -f imza/imza.properties ]; then
+            echo "::warning::Gerçek imza anahtarları depoda yok; bu derleme GEÇİCİ anahtarla imzalanıyor ve teslim edilmemeli."
+            mkdir -p imza
+            P1=$(openssl rand -hex 16); P2=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore imza/uygulama.p12 -storetype PKCS12 -alias kadran -keyalg RSA -keysize 2048 -validity 12000 -storepass $P1 -keypass $P1 -dname "CN=Gecici"
+            keytool -genkeypair -keystore imza/kadran-yuzu.p12 -storetype PKCS12 -alias kadranyuzu -keyalg RSA -keysize 2048 -validity 12000 -storepass $P2 -keypass $P2 -dname "CN=GeciciYuz"
+            printf "storeFile=uygulama.p12\nalias=kadran\npassword=%s\nyuzuStoreFile=kadran-yuzu.p12\nyuzuAlias=kadranyuzu\nyuzuPassword=%s\n" $P1 $P2 > imza/imza.properties
+            echo "GECICI=1" >> $GITHUB_ENV
+          fi
+
+      - name: Kadran üreticisi testleri
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:test --stacktrace
+
+      - name: Hazır kadranları Google doğrulayıcısından geçir
+        run: ./gradlew :tools:kadranlariDogrula --stacktrace
+
+      - name: Uygulamaları derle
+        run: ./gradlew :wear:assembleRelease :mobile:assembleRelease --stacktrace
+
+      - name: APK'ları topla
+        run: |
+          mkdir -p cikti
+          cp wear/build/outputs/apk/release/*.apk cikti/Saklaz-Kadran-Saat.apk
+          cp mobile/build/outputs/apk/release/*.apk cikti/Saklaz-Kadran-Telefon.apk
+          ls -la cikti
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.GECICI == '1' && 'DENEME-gecici-imzali-APK' || 'Saklaz-Kadran-APK' }}
+          path: cikti/*.apk
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-raporlari
+          path: |
+            core/build/reports/tests/
+            build/dogrulama/
+          retention-days: 7
