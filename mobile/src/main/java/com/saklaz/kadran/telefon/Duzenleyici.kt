@@ -145,6 +145,16 @@ fun DuzenleyiciEkrani(vm: KadranViewModel, durum: EkranDurumu, d: Design) {
         )
     }
 
+    if (durum.disaridanGonderSor) {
+        AlertDialog(
+            onDismissRequest = { vm.disaridanGonderVazgec() },
+            title = { Text("Saklaz'dan gelen kadran") },
+            text = { Text("Saklaz asistanı \"${d.name}\" kadranını saate göndermek istiyor. Önizlemeye bak, beğenirsen gönder.") },
+            confirmButton = { TextButton(onClick = { vm.disaridanGonderOnayla() }) { Text("Saate gönder") } },
+            dismissButton = { TextButton(onClick = { vm.disaridanGonderVazgec() }) { Text("Şimdi değil") } },
+        )
+    }
+
     GonderimPenceresi(durum.gonderim, onKapat = { vm.gonderimKapat() })
 }
 

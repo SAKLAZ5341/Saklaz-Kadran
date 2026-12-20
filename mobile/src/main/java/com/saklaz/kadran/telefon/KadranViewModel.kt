@@ -9,6 +9,8 @@ import com.saklaz.kadran.core.BackgroundType
 import com.saklaz.kadran.core.CANVAS
 import com.saklaz.kadran.core.Design
 import com.saklaz.kadran.core.Element
+import com.saklaz.kadran.core.Presets
+import com.saklaz.kadran.core.designFromJson
 import com.saklaz.kadran.core.WffGenerator
 import com.saklaz.kadran.core.withFrame
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,8 @@ data class EkranDurumu(
     val gonderim: Gonderim = Gonderim.Yok,
     val saatBilgisi: String? = null,
     val uyari: String? = null,
+    /** Başka uygulamadan gelen kadran "saate gönder" isteğiyle geldi; göndermeden önce kullanıcıya sorulur. */
+    val disaridanGonderSor: Boolean = false,
 )
 
 class KadranViewModel(app: Application) : AndroidViewModel(app) {
@@ -71,7 +75,7 @@ class KadranViewModel(app: Application) : AndroidViewModel(app) {
     fun kapat() {
         val d = _d.value.acik
         kayitIsi?.cancel()
-        _d.update { it.copy(acik = null, secili = null) }
+        _d.update { it.copy(acik = null, secili = null, disaridanGonderSor = false) }
         if (d != null) viewModelScope.launch(Dispatchers.IO) { depo.kaydet(d); depo.kullanilmayanResimleriSil(); listeyiYenile() }
     }
 
@@ -80,6 +84,46 @@ class KadranViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { depo.kaydet(d); listeyiYenile() }
         ac(d)
     }
+
+    /**
+     * Başka bir uygulamadan (Saklaz asistanı) gelen tasarım. Telefonda olmayan resimler ve fotoğraf arka planı
+     * atılır, yeni kimlikle kaydedilir ve düzenleyicide açılır. gonder=true ise hemen saate gönderilir.
+     */
+    fun disaridanAl(json: String, gonder: Boolean) = viewModelScope.launch {
+        val onceki = _d.value.acik
+        val d = withContext(Dispatchers.IO) {
+            onceki?.let { depo.kaydet(it) }
+            runCatching { designFromJson(json) }.getOrNull()?.let { gelen ->
+                val bg = if (gelen.background.type == BackgroundType.PHOTO)
+                    gelen.background.copy(type = BackgroundType.SOLID, imageId = null) else gelen.background
+                depo.kaydet(gelen.copy(
+                    id = depo.yeniId(),
+                    name = gelen.name.take(40).ifBlank { "Saklaz kadranı" },
+                    background = bg,
+                    elements = gelen.elements.filter { e -> e !is Element.Picture || e.imageId in Presets.BUILTIN_IMAGES }.take(40),
+                ))
+            }
+        }
+        if (d == null) {
+            _d.update { it.copy(uyari = "Saklaz'dan gelen kadran tasarımı okunamadı.") }
+            return@launch
+        }
+        listeyiYenile()
+        ac(d)
+        // Etkinlik dışa açık: telefondaki herhangi bir uygulama buraya tasarım yollayabilir.
+        // Bu yüzden kadran hiçbir zaman kendiliğinden saate gitmez; gönderme isteği varsa önce sorulur.
+        _d.update {
+            if (gonder) it.copy(disaridanGonderSor = true)
+            else it.copy(uyari = "Saklaz'dan gelen kadran açıldı. Beğenirsen Saate gönder'e bas.")
+        }
+    }
+
+    fun disaridanGonderOnayla() {
+        _d.update { it.copy(disaridanGonderSor = false) }
+        saateGonder()
+    }
+
+    fun disaridanGonderVazgec() = _d.update { it.copy(disaridanGonderSor = false) }
 
     fun kopyala(d: Design) = viewModelScope.launch(Dispatchers.IO) { depo.kopyala(d); listeyiYenile() }
 

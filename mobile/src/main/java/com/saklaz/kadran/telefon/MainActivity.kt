@@ -1,5 +1,6 @@
 package com.saklaz.kadran.telefon
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -34,5 +35,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if (savedInstanceState == null) disaridanGelen(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        disaridanGelen(intent)
+    }
+
+    /** Saklaz asistanından gelen hazır tasarım: kaydedilir, düzenleyicide açılır, istendiyse saate gönderilir. */
+    private fun disaridanGelen(i: Intent?) {
+        if (i?.action != DISARIDAN_TASARIM) return
+        // Dışarıdan gelen ekler bozuk olabilir; okunamazsa sessizce yok sayılır.
+        val (json, gonder) = runCatching {
+            i.getStringExtra("tasarim_json") to i.getBooleanExtra("saate_gonder", false)
+        }.getOrNull() ?: return
+        i.removeExtra("tasarim_json")
+        if (json == null || json.length > 200_000) return
+        vm.disaridanAl(json, gonder)
+    }
+
+    companion object {
+        const val DISARIDAN_TASARIM = "com.saklaz.kadran.TASARIM_AL"
     }
 }

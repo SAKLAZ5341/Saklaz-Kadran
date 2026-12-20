@@ -11,3 +11,12 @@ APK'lar GitHub Actions'ta derlenir: Actions sekmesi > son çalışma > "Saklaz-K
 
 `imza/` klasöründe imza anahtarları var. Bu depo **özel kalmalı**; anahtarlar kaybolursa
 saatteki uygulama güncellenemez, yeniden kurulması gerekir.
+
+## Başka uygulamadan tasarım alma (Saklaz asistanı)
+
+Telefon uygulaması `com.saklaz.kadran.TASARIM_AL` eylemli bir intent ile hazır tasarım alır:
+
+- `tasarim_json` (String): Kadran'ın tasarım JSON'u (en fazla 200 000 karakter).
+- `saate_gonder` (Boolean): `true` ise kadran açılır ve **"Saate gönder" onayı sorulur**. Kadran hiçbir zaman sormadan saate gitmez, çünkü bu girişi telefondaki her uygulama kullanabilir.
+
+Telefonda olmayan resimler ve fotoğraf arka planı atılır; tasarım yeni bir kimlikle kaydedilir ve düzenleyicide açılır.
